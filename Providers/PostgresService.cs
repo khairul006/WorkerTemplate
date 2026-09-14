@@ -26,11 +26,11 @@ public class PostgresService : IPostgresService
         var builder = new NpgsqlConnectionStringBuilder
         {
             Host = settings.Host,
-            Port = int.TryParse(settings.Port, out var port) ? port : 5432, // default to 5432 if parsing fails
+            Port = settings.Port,
             Username = settings.Username,
             Password = settings.Password,
             Database = settings.Database,
-            SearchPath = settings.Schema ?? "public", // optional schema setting, default to "public" if not provided
+            SearchPath = settings.Schema,
             SslMode = Enum.TryParse<Npgsql.SslMode>(settings.SslMode, true, out var sslMode) ? sslMode : Npgsql.SslMode.Disable,
 
             // Ensure connection pooling is optimized for multi-threaded workers

@@ -17,7 +17,7 @@ public class BrokerSettings
 {
     public string Protocol { get; set; } = "amqp";
     public required string Host { get; set; }
-    public required int Port { get; set; }
+    public required int Port { get; set; } = 5672; // Default RabbitMQ port
     public required string VirtualHost { get; set; }
     public required string Username { get; set; }
     public required string Password { get; set; }

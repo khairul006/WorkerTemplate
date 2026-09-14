@@ -1,8 +1,5 @@
-﻿using Dapper;
-using Microsoft.Extensions.Options;
-using Npgsql;
+﻿using Microsoft.Extensions.Options;
 using StackExchange.Redis;
-using System.Data;
 using System.Net;
 using WorkerTemplate.Configs;
 using WorkerTemplate.Interfaces;
@@ -29,11 +26,9 @@ public class RedisService : IRedisService, IAsyncDisposable
         if (string.IsNullOrWhiteSpace(_settings.Host))
             throw new InvalidOperationException("Redis Host is not configured.");
 
-        var port = int.TryParse(_settings.Port, out var p) ? p : 6379;
-
         var config = new ConfigurationOptions
         {
-            EndPoints = { { _settings.Host, port } },
+            EndPoints = { { _settings.Host, _settings.Port } },
             Password = _settings.Password,
             DefaultDatabase = _settings.Database,
             ConnectTimeout = 30_000,
@@ -69,12 +64,12 @@ public class RedisService : IRedisService, IAsyncDisposable
             _database = conn.GetDatabase(_settings.Database);
 
             _logger.LogInformation("Redis connected (host={Host}, port={Port}, db={db}, useSsl={useSsl})",
-                _settings.Host, port, _settings.Database, _settings.UseSsl);
+                _settings.Host, _settings.Port, _settings.Database, _settings.UseSsl);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to connect to Redis (host={Host}, port={Port}, db={db}, useSsl={useSsl})",
-                _settings.Host, port, _settings.Database, _settings.UseSsl);
+                _settings.Host, _settings.Port, _settings.Database, _settings.UseSsl);
             throw;
         }
     }
