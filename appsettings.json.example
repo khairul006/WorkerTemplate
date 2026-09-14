@@ -24,6 +24,14 @@
     "Schema": "",
     "SslMode": ""
   },
+  "Oracle": {
+    "Host": "",
+    "Port": 1521,
+    "Username": "",
+    "Password": "",
+    "ServiceName": "",
+    "UseTcps": false
+  },
   "Redis": {
     "Host": "",
     "Port": 6379,
