@@ -11,6 +11,7 @@ This project provides a simple starting point for building background workers th
 
 - ✅ RabbitMQ connection handling
 - ✅ PostgreSQL connection handling
+- ✅ Oracle connection handling
 - ✅ Microsoft SQL Server connection handling
 - ✅ Redis connection handling
 - ✅ ElasticSearch API Request handling
@@ -47,6 +48,7 @@ This template is suitable for:
 - .NET (Worker Service)
 - RabbitMQ
 - PostgreSQL
+- Oracle
 - Microsoft SQL Server
 - Redis
 
@@ -193,4 +195,4 @@ Before using it in a real project, you should:
 The template is designed to be flexible and adaptable for various backend processing needs.
 
 ## Contributor
-- Project Engineering TERAS
+- Jack of all trades - [Naisu](mailto:khairulzamidi2000@gmail.com)
