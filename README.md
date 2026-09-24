@@ -1,7 +1,6 @@
 # WorkerTemplate
 
 A basic C# Worker Service template designed for backend processing, with built-in support for common messaging, database, and caching technologies
-
 This project provides a simple starting point for building background workers that consume messages, process data, and store results in a database.
 
 > ⚠️ **Note:** This is a **template**, not a complete, ready-to-deploy application. It builds successfully out of the box, but anyone using it should modify the services and models according to their own project needs and requirements.
@@ -113,6 +112,74 @@ The template is now registered and ready to use.
 
 ---
 
+## Versioning
+
+This project uses the version specified in `WorkerTemplate.csproj` under the `<AppVersion>` element.  
+
+Make sure to update this version whenever changes are made that require a new Docker image or release.
+
+---
+
+## Dockerize
+
+To build and push the Docker image:
+
+```powershell
+# Set the version manually. Ensure it matches the AppVersion in WorkerTemplate.csproj
+$env:APP_VERSION="1.0.0"
+
+# Build and push the Docker image
+docker compose build --push
+```
+
+## Windows Deployment
+
+### Publish
+This packages the project into a single executable file. Run the following command from the project directory:
+
+```powershell
+dotnet publish WorkerTemplate/WorkerTemplate.csproj `
+    -c Release `
+    -r win-x64 `
+    --self-contained true `
+    -p:PublishSingleFile=true `
+    -p:DebugType=none `
+    -o publish/WorkerTemplate
+```
+
+This will generate the following output:
+
+```text
+publish/WorkerTemplate
+  |__ WorkerTemplate.exe
+  |__ appsettings.json
+```
+
+### Deploy and Register Windows Service
+Copy the published files to the target location on the server:
+```text
+F:\Services\WorkerTemplate\
+```
+
+Open **PowerShell as Administrator**, then run:
+```powershell
+sc.exe create WorkerTemplate binPath= "F:\Services\WorkerTemplate\WorkerTemplate.exe" start= auto
+```
+
+Start the service:
+
+```powershell
+Start-Service WorkerTemplate
+```
+
+Check that it's running:
+
+```powershell
+Get-Service WorkerTemplate
+```
+
+---
+
 ## Notes
 
 This project is intended as a **starter template**, not a complete framework. It compiles and runs successfully as-is, but the services and models included are only examples.
@@ -124,3 +191,6 @@ Before using it in a real project, you should:
 - Adjust configuration (PostgreSQL, RabbitMQ, Redis) to match your environment
 
 The template is designed to be flexible and adaptable for various backend processing needs.
+
+## Contributor
+- Project Engineering TERAS
