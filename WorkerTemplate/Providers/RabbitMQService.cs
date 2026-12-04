@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
-using RabbitMQ.Client;
+﻿using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Collections.Concurrent;
 using System.Security.Authentication;
@@ -16,7 +13,6 @@ namespace WorkerTemplate.Providers;
 public class RabbitMQService : IRabbitMQService
 {
     private readonly ILogger<RabbitMQService> _logger;
-    private readonly RabbitMQSettings _settings;
 
     // Mapping a unique connection per target broker cluster/vhost name
     private readonly ConcurrentDictionary<string, IConnection> _connections = new();
@@ -27,13 +23,10 @@ public class RabbitMQService : IRabbitMQService
     // Prevent unbounded channel growth (tune this based on maximum expected parallel workers)
     private const int MaxPoolSize = 50;
 
-    public RabbitMQService(
-    IOptions<RabbitMQSettings> settingsOptions, // Renamed parameter to avoid variable shadowing
-    ILogger<RabbitMQService> logger
-)
+    // Broker settings come in per call (BrokerSettings), so one instance can serve several brokers
+    public RabbitMQService(ILogger<RabbitMQService> logger)
     {
         _logger = logger;
-        _settings = settingsOptions.Value; // Extract the underlying options object
     }
 
     private SemaphoreSlim GetConnectLock(string key) =>
@@ -122,7 +115,7 @@ public class RabbitMQService : IRabbitMQService
                 try
                 {
                     var msg = Encoding.UTF8.GetString(ea.Body.ToArray());
-                    _logger.LogInformation("Consumed json message: {msg}", msg);
+                    _logger.LogDebug("Consumed json message: {msg}", msg);
 
                     // Perform quick validation syntax checks
                     try { using var doc = JsonDocument.Parse(msg); }
@@ -337,12 +330,12 @@ public class RabbitMQService : IRabbitMQService
 
     private async Task CreateRetryQueueAsync(IChannel channel, string baseQueue, int ttlMs)
     {
+        var queueName = $"{baseQueue}.retry.{ToDelayName(ttlMs)}";
+
         try
         {
             if (channel == null)
                 throw new InvalidOperationException("RabbitMQ consumer channel not initialized.");
-
-            var queueName = $"{baseQueue}.retry.{ToDelayName(ttlMs)}";
 
             // Dictionary arguments now accept object values directly, method call is async
             var arguments = new Dictionary<string, object?>
@@ -364,7 +357,9 @@ public class RabbitMQService : IRabbitMQService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed create retry queues");
+            // Rethrow: consuming without this queue makes RabbitMQ silently drop every message retried into it
+            _logger.LogError(ex, "Failed to create retry queue {queue}", queueName);
+            throw;
         }
     }
 

@@ -100,11 +100,8 @@ public class DemoRetryWorker : BackgroundService
                 //"default", // default connection
                 cancellationToken: stoppingToken);
 
-            // Keep running until cancelled
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                await Task.Delay(1000, stoppingToken);
-            }
+            // Messages are pushed by RabbitMQ on its own threads; this only keeps the worker alive until shutdown
+            await Task.Delay(Timeout.Infinite, stoppingToken);
         }
         catch (OperationCanceledException)
         {
@@ -121,9 +118,7 @@ public class DemoRetryWorker : BackgroundService
     {
         _logger.LogInformation("DemoRetry Worker service stopping at {time}", DateTimeOffset.Now);
 
-        if (_rabbitMQService != null)
-            await _rabbitMQService.DisposeAsync(); // async disposal
-
+        // Don't dispose IRabbitMQService here: it is a singleton shared by every worker; the DI container disposes it after all workers stop
         await base.StopAsync(cancellationToken);
     }
 }

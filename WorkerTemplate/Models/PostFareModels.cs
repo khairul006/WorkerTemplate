@@ -1,6 +1,4 @@
-﻿using System.Text.Json.Serialization;
-
-namespace WorkerTemplate.Models;
+﻿namespace WorkerTemplate.Models;
 
 public class PostFareRequest
 {

@@ -1,4 +1,8 @@
 {
+  "KeyVault": {
+    "Uri": "",
+    "ClientId": ""
+  },
   "RabbitMQ": {
     "Default": {
       "Host": "",
@@ -7,6 +11,16 @@
       "Username": "",
       "Password": "",
       "Queues": {
+        "Client": {
+          "Enabled": false,
+          "QueueName": "TXN.ALPR",
+          "Prefetch": 10
+        },
+        "DemoRetry": {
+          "Enabled": true,
+          "QueueName": "DEMO.RETRY",
+          "Prefetch": 10
+        },
         "Lookup": {
           "Enabled": true,
           "QueueName": "PARAM.LOOKUP",
@@ -45,6 +59,13 @@
     "Username": "",
     "Password": "",
     "Index": ""
+  },
+  "Security": {
+    "Mbb": {
+      "Algorithm": "HS256",
+      "SigningKey": "",
+      "EncryptionKey": ""
+    }
   },
   "Application": {
     "RedisKeyLookup": "LPPLOOKUP"

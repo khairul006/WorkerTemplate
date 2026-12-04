@@ -1,12 +1,15 @@
 ﻿using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using WorkerTemplate.Configs;
+using WorkerTemplate.Converters;
+using WorkerTemplate.Interfaces;
 
 namespace WorkerTemplate.Providers;
 
-public class ElasticSearchService
+public class ElasticSearchService : IElasticSearchService
 {
     private readonly ILogger<ElasticSearchService> _logger;
     private readonly ElasticSearchSettings _settings;
@@ -29,6 +32,15 @@ public class ElasticSearchService
         );
     }
 
+    private static readonly JsonSerializerOptions RmqJsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters =
+        {
+            new CanonicalDateTimeOffsetConverter()
+        }
+    };
+
     public async Task<(object data, int status)> IndexDocumentAsync(
         string id,
         object document,
@@ -38,16 +50,17 @@ public class ElasticSearchService
         {
             var url = $"{_settings.BaseUrl}/{_settings.Index}/_doc/{id}";
 
-            var payload = JsonSerializer.Serialize(document);
+            var payload = JsonSerializer.Serialize(document, RmqJsonOptions);
             var content = new StringContent(payload, Encoding.UTF8, "application/json");
 
             var response = await _httpClient.PutAsync(url, content, cancellationToken);
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            var data = JsonSerializer.Deserialize<object>(body);
 
+            // Status first: an error page (e.g. HTML 502 from a proxy) is not JSON and would hide the status code
             if (!response.IsSuccessStatusCode)
                 throw new Exception($"Elasticsearch returned {(int)response.StatusCode}: {body}");
 
+            var data = JsonSerializer.Deserialize<object>(body);
             return (data!, (int)response.StatusCode);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -55,17 +68,18 @@ public class ElasticSearchService
             _logger.LogWarning("Elasticsearch request aborted due to cancellationToken.");
             throw;
         }
-        catch (TaskCanceledException)
+        // Wrapped exceptions keep the original as InnerException so the logged stack trace shows the real cause
+        catch (TaskCanceledException ex)
         {
-            throw new Exception($"Elasticsearch request timed out. URL: {_settings.BaseUrl}/{_settings.Index}/_doc/{id}");
+            throw new Exception($"Elasticsearch request timed out. URL: {_settings.BaseUrl}/{_settings.Index}/_doc/{id}", ex);
         }
         catch (HttpRequestException ex)
         {
-            throw new Exception($"Elasticsearch connection failed: {ex.Message}");
+            throw new Exception($"Elasticsearch connection failed: {ex.Message}", ex);
         }
         catch (Exception ex)
         {
-            throw new Exception($"Elasticsearch error: {ex.Message}");
+            throw new Exception($"Elasticsearch error: {ex.Message}", ex);
         }
     }
 
@@ -78,16 +92,17 @@ public class ElasticSearchService
         try
         {
             var url = $"{_settings.BaseUrl}/{_settings.Index}/_update/{id}";
-            var payload = JsonSerializer.Serialize(updateBody);
+            var payload = JsonSerializer.Serialize(updateBody, RmqJsonOptions);
             var content = new StringContent(payload, Encoding.UTF8, "application/json");
 
-            var response = await _httpClient.PostAsync(url, content);
-            var body = await response.Content.ReadAsStringAsync();
-            var data = JsonSerializer.Deserialize<object>(body);
+            var response = await _httpClient.PostAsync(url, content, cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
+            // Status first: an error page (e.g. HTML 502 from a proxy) is not JSON and would hide the status code
             if (!response.IsSuccessStatusCode)
                 throw new Exception($"Elasticsearch returned {(int)response.StatusCode}: {body}");
 
+            var data = JsonSerializer.Deserialize<object>(body);
             return (data!, (int)response.StatusCode);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -95,17 +110,18 @@ public class ElasticSearchService
             _logger.LogWarning("Elasticsearch request aborted due to cancellationToken.");
             throw;
         }
-        catch (TaskCanceledException)
+        // Wrapped exceptions keep the original as InnerException so the logged stack trace shows the real cause
+        catch (TaskCanceledException ex)
         {
-            throw new Exception($"Elasticsearch request timed out. URL: {_settings.BaseUrl}/{_settings.Index}/_update/{id}");
+            throw new Exception($"Elasticsearch request timed out. URL: {_settings.BaseUrl}/{_settings.Index}/_update/{id}", ex);
         }
         catch (HttpRequestException ex)
         {
-            throw new Exception($"Elasticsearch connection failed: {ex.Message}");
+            throw new Exception($"Elasticsearch connection failed: {ex.Message}", ex);
         }
         catch (Exception ex)
         {
-            throw new Exception($"Elasticsearch error: {ex.Message}");
+            throw new Exception($"Elasticsearch error: {ex.Message}", ex);
         }
     }
 }

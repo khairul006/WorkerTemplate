@@ -1,7 +1,6 @@
 ﻿using Dapper;
 using Microsoft.Extensions.Options;
 using Npgsql;
-using System.Data;
 using WorkerTemplate.Configs;
 using WorkerTemplate.Interfaces;
 

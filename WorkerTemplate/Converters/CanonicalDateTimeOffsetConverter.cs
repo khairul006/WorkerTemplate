@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,6 +21,6 @@ public sealed class CanonicalDateTimeOffsetConverter : JsonConverter<DateTimeOff
         DateTimeOffset value,
         JsonSerializerOptions options)
     {
-        writer.WriteStringValue(value.ToString(Format));
+        writer.WriteStringValue(value.ToString(Format, CultureInfo.InvariantCulture));
     }
 }

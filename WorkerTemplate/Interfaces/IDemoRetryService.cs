@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using WorkerTemplate.Models;
+﻿using WorkerTemplate.Models;
 
 namespace WorkerTemplate.Interfaces;
 

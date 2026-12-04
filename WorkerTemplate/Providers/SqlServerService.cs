@@ -1,7 +1,6 @@
 ﻿using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
-using System.Data;
 using WorkerTemplate.Configs;
 using WorkerTemplate.Interfaces;
 

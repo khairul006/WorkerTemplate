@@ -18,6 +18,9 @@ This project provides a simple starting point for building background workers th
 - ✅ Basic publish and subscribe messaging
 - ✅ Message consumption and data insertion into PostgreSQL
 - ✅ HMAC SHA256 hashing utility for signature verification and authentication
+- ✅ Optional Azure Key Vault secrets: set `KeyVault:Uri` (and `KeyVault:ClientId` for a user-assigned identity); secret `PostgreSQL--Password` overrides `PostgreSQL:Password`
+- ✅ Queue workers switched on/off with `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `DemoRetry`)
+- ✅ Non-zero exit code when startup or a worker fails, so Docker, Azure and Windows service recovery see it
 - ✅ Clean structure suitable for extension into production services
 
 ---
@@ -125,7 +128,7 @@ The template is now registered and ready to use.
 
 ## Versioning
 
-This project uses the version specified in `WorkerTemplate.csproj` under the `<AppVersion>` element.  
+This project uses the version specified in `WorkerTemplate/WorkerTemplate.csproj` under the `<Version>` element. Release notes are in [RELEASE.md](./RELEASE.md).
 
 Make sure to update this version whenever changes are made that require a new Docker image or release.
 
@@ -136,26 +139,28 @@ Make sure to update this version whenever changes are made that require a new Do
 To build and push the Docker image:
 
 ```powershell
-# Set the version manually. Ensure it matches the AppVersion in WorkerTemplate.csproj
+# Set the version manually. Ensure it matches the Version in WorkerTemplate.csproj
 $env:APP_VERSION="1.0.0"
 
 # Build and push the Docker image
 docker compose build --push
 ```
 
+Set your registry in the `image` line of `docker-compose.yaml` before pushing.
+
+The image does not contain `appsettings.json` (it holds passwords and keys). Mount it at runtime:
+- Azure: `/app/config/appsettings.json`
+- Docker Compose: put it in `./data/appsettings.json`; `docker-compose.yaml` mounts it read-only at `/app/appsettings.json`
+
+---
+
 ## Windows Deployment
 
 ### Publish
-This packages the project into a single executable file. Run the following command from the repository root:
+This packages the project into a single self-contained executable (no .NET runtime needed on the server). The settings live in the publish profile `WorkerTemplate/Properties/PublishProfiles/WinX64.pubxml` (`win-x64`, self-contained, single file, no `.pdb`). Run the following command from the repository root:
 
 ```powershell
-dotnet publish WorkerTemplate/WorkerTemplate.csproj `
-    -c Release `
-    -r win-x64 `
-    --self-contained true `
-    -p:PublishSingleFile=true `
-    -p:DebugType=none `
-    -o publish/WorkerTemplate
+dotnet publish WorkerTemplate/WorkerTemplate.csproj -p:PublishProfile=WinX64
 ```
 
 This will generate the following output:
@@ -163,8 +168,12 @@ This will generate the following output:
 ```text
 publish/WorkerTemplate
   |__ WorkerTemplate.exe
-  |__ appsettings.json
+  |__ appsettings.json.example
+  |__ aspnetcorev2_inprocess.dll
+  |__ Microsoft.Data.SqlClient.SNI.dll
 ```
+
+`appsettings.json` is **not** published. It holds credentials and each server keeps its own copy, so a redeploy never overwrites the server's config.
 
 ### Deploy and Register Windows Service
 Copy the published files to the target location on the server:
@@ -172,10 +181,19 @@ Copy the published files to the target location on the server:
 F:\Services\WorkerTemplate\
 ```
 
+First deployment only: copy `appsettings.json.example` to `appsettings.json` in the same folder and fill in the values.
+- Set the Serilog file sink `path` to an absolute path, e.g. `F:/Services/WorkerTemplate/Logs/worker-.log`. A Windows service starts in `C:\Windows\System32`, so the relative `Logs/worker-.log` would write there.
+- Leave `KeyVault.Uri` empty; Key Vault is for Azure only.
+
 Open **PowerShell as Administrator**, then run:
 ```powershell
 sc.exe create WorkerTemplate binPath= "F:\Services\WorkerTemplate\WorkerTemplate.exe" start= auto
+
+# Restart automatically 60 seconds after a crash (failure counter resets after 1 day)
+sc.exe failure WorkerTemplate reset= 86400 actions= restart/60000/restart/60000/restart/60000
 ```
+
+When a worker fails, the service exits with code 1, so these recovery actions restart it.
 
 Start the service:
 
@@ -188,6 +206,17 @@ Check that it's running:
 ```powershell
 Get-Service WorkerTemplate
 ```
+
+### Upgrade
+Stop the service, replace only `WorkerTemplate.exe` (keep the server's `appsettings.json`), then start it again:
+
+```powershell
+Stop-Service WorkerTemplate
+# copy the new WorkerTemplate.exe into F:\Services\WorkerTemplate\
+Start-Service WorkerTemplate
+```
+
+Check the version on the `.exe` (Properties → Details) or in the startup log line.
 
 ---
 

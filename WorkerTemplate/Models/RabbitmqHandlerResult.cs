@@ -1,6 +1,4 @@
-﻿using System.Data;
-
-namespace WorkerTemplate.Models;
+﻿namespace WorkerTemplate.Models;
 
 
 public class RabbitmqHandlerResult

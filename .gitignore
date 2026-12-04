@@ -185,6 +185,8 @@ publish/
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
 *.pubxml
+# Shared Windows publish profile: holds no credentials, so it is committed
+!WorkerTemplate/Properties/PublishProfiles/WinX64.pubxml
 *.publishproj
 
 # Microsoft Azure Web App publish settings. Comment the next line if you want to
@@ -364,3 +366,6 @@ FodyWeavers.xsd
 
 # env files
 appsettings*.json
+
+# Generated HTML coverage report
+coverage-report/

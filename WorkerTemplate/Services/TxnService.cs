@@ -1,7 +1,5 @@
-using Jose;
 using Microsoft.Extensions.Options;
 using System.Globalization;
-using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -10,7 +8,6 @@ using WorkerTemplate.Configs;
 using WorkerTemplate.Converters;
 using WorkerTemplate.Interfaces;
 using WorkerTemplate.Models;
-using WorkerTemplate.Providers;
 using WorkerTemplate.Utils;
 
 namespace WorkerTemplate.Services;
