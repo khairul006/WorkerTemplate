@@ -62,13 +62,22 @@ This template is suitable for:
    git clone https://github.com/khairul006/WorkerTemplate.git
    ```
 
-2. Configure database and RabbitMQ settings in `appsettings.json`
+2. Configure database and RabbitMQ settings in `WorkerTemplate/appsettings.json` (copy it from `WorkerTemplate/appsettings.json.example`)
 
-3. Run the worker service:
+3. Run the worker service from the repository root:
 
    ```bash
-   dotnet run
+   dotnet run --project WorkerTemplate
    ```
+
+### Project Structure
+
+```text
+WorkerTemplate.sln          solution, one folder per project
+WorkerTemplate/             the worker service (Configs, Interfaces, Models, Providers, Services, Utils, Workers)
+WorkerTemplate.Tests/       xUnit tests, mirrors WorkerTemplate/ (not added yet)
+.template.config/           dotnet new template definition, covers the whole solution
+```
 
 ---
 
@@ -76,7 +85,7 @@ This template is suitable for:
 
 After cloning or pulling this repository, register the template with your local .NET CLI.
 
-1. Go to the template directory
+1. Go to the repository root (the folder holding `.template.config`)
 
    ```powershell
    cd WorkerTemplate
@@ -137,7 +146,7 @@ docker compose build --push
 ## Windows Deployment
 
 ### Publish
-This packages the project into a single executable file. Run the following command from the project directory:
+This packages the project into a single executable file. Run the following command from the repository root:
 
 ```powershell
 dotnet publish WorkerTemplate/WorkerTemplate.csproj `

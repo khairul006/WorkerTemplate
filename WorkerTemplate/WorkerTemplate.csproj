@@ -8,10 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include=".template.config\template.json" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.79" />
     <PackageReference Include="jose-jwt" Version="5.3.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.2" />

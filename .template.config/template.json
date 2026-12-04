@@ -19,13 +19,14 @@
             "source": "./",
             "target": "./",
             "exclude": [
-                "bin/**",
-                "obj/**",
+                "**/bin/**",
+                "**/obj/**",
                 ".vs/**",
                 ".git/**",
                 "**/*.user",
                 "**/*.suo",
-                "Logs/**"
+                "**/Logs/**",
+                "**/TestResults/**"
             ]
         }
     ],
