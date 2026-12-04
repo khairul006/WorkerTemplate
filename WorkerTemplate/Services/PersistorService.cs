@@ -1,11 +1,11 @@
-﻿using System.Text.Encodings.Web;
-using System.Text.Json;
-using WorkerTemplate.Converters;
+﻿using System.Text.Json;
 using WorkerTemplate.Interfaces;
 using WorkerTemplate.Models;
 
 namespace WorkerTemplate.Services;
 
+// Example persistor: save the API result published by TxnService into Postgres (table in Seed/txn.sql).
+// Replace the table and columns with your own.
 public class PersistorService : IPersistorService
 {
     private readonly ILogger<PersistorService> _logger;
@@ -20,94 +20,73 @@ public class PersistorService : IPersistorService
         _logger = logger;
     }
 
-    private static readonly JsonSerializerOptions RmqJsonOptions = new()
+    // Database errors: retry after 30 seconds, 5 minutes, then 30 minutes; after that the message is dropped
+    public static readonly Dictionary<string, RetryPolicy> RetryPolicies = new()
     {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters =
-        {
-            new CanonicalDateTimeOffsetConverter()
-        }
+        ["Default"] = new RetryPolicy { DelaysMs = [30000, 300000, 1800000] }
     };
 
+    // Re-delivery of the same message updates the row instead of duplicating it
+    private const string UpsertSql = """
+        INSERT INTO txn (
+            transaction_id, transaction_amount, transaction_timestamp,
+            response_code, response_desc, txn_json, updated_at
+        )
+        VALUES (
+            @transaction_id, @transaction_amount, @transaction_timestamp,
+            @response_code, @response_desc, @txn_json::jsonb, now()
+        )
+        ON CONFLICT (transaction_id)
+        DO UPDATE SET
+            transaction_amount = EXCLUDED.transaction_amount,
+            transaction_timestamp = EXCLUDED.transaction_timestamp,
+            response_code = EXCLUDED.response_code,
+            response_desc = EXCLUDED.response_desc,
+            txn_json = EXCLUDED.txn_json,
+            updated_at = now();
+        """;
+
     public async Task<RabbitmqHandlerResult> SaveToDbAsync(
-        DemoModel payload,
+        TxnResponsePst payload,
         int retryCount,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            string sql = @"
-                INSERT INTO table_demo(                        
-                    txn_date, transaction_id, transaction_amount, exit_timestamp,
-                    common_trx_no, mbb_rsp_code,
-                    mbb_latest_rsp_json, mbb_rsp_json, mbb_rsp_timestamp
-                ) 
-                VALUES (
-                    @txn_date, @transaction_id, @transaction_amount, @exit_timestamp,
-                    @common_trx_no, @mbb_rsp_code,
-                    @mbb_latest_rsp_json::jsonb, 
-                    CASE 
-                        WHEN @mbb_rsp_json IS NULL THEN NULL::jsonb 
-                        ELSE jsonb_build_array(@mbb_rsp_json::jsonb) 
-                    END, 
-                    @mbb_rsp_timestamp
-                )
-                ON CONFLICT (txn_date, transaction_id)
-                DO UPDATE SET
-                    transaction_code = EXCLUDED.transaction_code,
-                    transaction_amount = EXCLUDED.transaction_amount,
-                    exit_timestamp = EXCLUDED.exit_timestamp,
-                    common_trx_no = EXCLUDED.common_trx_no,
-                    mbb_rsp_code = EXCLUDED.mbb_rsp_code,
-                    mbb_latest_rsp_json = EXCLUDED.mbb_latest_rsp_json,
-                    mbb_rsp_json = CASE 
-                        WHEN @mbb_rsp_json IS NULL THEN alpr_txn.mbb_rsp_json
-                        ELSE COALESCE(alpr_txn.mbb_rsp_json, '[]'::jsonb) || EXCLUDED.mbb_rsp_json
-                    END,
-                    mbb_rsp_timestamp = EXCLUDED.mbb_rsp_timestamp;
-            ";
-
-            // Map payload to parameters
             var parameters = new
             {
-                txn_date = payload.exitTimestamp.Date,
-                transaction_id = payload.transactionId,
-                transaction_amount = payload.transactionAmount,
-                exit_timestamp = payload.exitTimestamp.ToLocalTime(),
-                common_trx_no = payload.commonTrxNo,
-                mbb_rsp_code = payload.responseCode,
-                mbb_latest_rsp_json = JsonSerializer.Serialize(payload, RmqJsonOptions),
-                mbb_rsp_json = JsonSerializer.Serialize(payload, RmqJsonOptions),
-                mbb_rsp_timestamp = payload.datetime.LocalDateTime
+                transaction_id = payload.txn.transactionId,
+                transaction_amount = payload.txn.transactionAmount,
+                // Npgsql only writes UTC values to timestamptz
+                transaction_timestamp = payload.txn.transactionTimestamp.ToUniversalTime(),
+                response_code = payload.response.responseCode,
+                response_desc = payload.response.responseDesc,
+                txn_json = JsonSerializer.Serialize(payload)
             };
 
-            var rowsInserted = await _postgresService.ExecuteAsync(sql, parameters, cancellationToken);
+            await _postgresService.ExecuteAsync(UpsertSql, parameters, cancellationToken);
 
-            if (rowsInserted > 0)
-            {
-                _logger.LogInformation("Successfully persisted transaction. transactionId={transactionId}", payload.transactionId);
-                return new RabbitmqHandlerResult
-                {
-                    Action = MessageAction.Ack
-                };
-            }
-            else
-            {
-                _logger.LogWarning("Failed to persist transaction (0 rows affected). transactionId={transactionId}", payload.transactionId);
-                return new RabbitmqHandlerResult
-                {
-                    Action = MessageAction.Nack
-                };
-            }
+            _logger.LogInformation("Saved to database. transactionId={transactionId}", payload.txn.transactionId);
+            return new RabbitmqHandlerResult { Action = MessageAction.Ack };
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to persist transaction. Requeue message. transactionId={transactionId}", payload.transactionId);
+            var delays = RetryPolicies["Default"].DelaysMs;
+
+            // Never retry forever: past the last delay the message is dead
+            if (retryCount >= delays.Length)
+            {
+                _logger.LogError(ex, "Failed to save to database, no retries left. transactionId={transactionId}", payload.txn.transactionId);
+                return new RabbitmqHandlerResult { Action = MessageAction.Dead };
+            }
+
+            _logger.LogError(ex, "Failed to save to database. Retry in {delayMs} ms. transactionId={transactionId} retryCount={retryCount}",
+                delays[retryCount], payload.txn.transactionId, retryCount);
             return new RabbitmqHandlerResult
             {
-                Action = MessageAction.Nack
+                Action = MessageAction.Retry,
+                RetryDelayMs = delays[retryCount]
             };
         }
     }
-
 }

@@ -78,7 +78,6 @@ public class Program
                    services.Configure<PostgreSQLSettings>(hostContext.Configuration.GetSection("PostgreSQL"));
                    services.Configure<RedisSettings>(hostContext.Configuration.GetSection("Redis"));
                    services.Configure<ElasticSearchSettings>(hostContext.Configuration.GetSection("ElasticSearch"));
-                   services.Configure<SecuritySettings>(hostContext.Configuration.GetSection("Security"));
                    services.Configure<ApplicationSettings>(hostContext.Configuration.GetSection("Application"));
 
                    // Add core services (shared)
@@ -115,10 +114,14 @@ public class Program
                    var queues = hostContext.Configuration.GetSection("RabbitMQ:Default:Queues");
 
                    var clientEnabled = queues.GetValue<bool>("Client:Enabled");
+                   var persistorEnabled = queues.GetValue<bool>("Persistor:Enabled");
                    var demoRetryEnabled = queues.GetValue<bool>("DemoRetry:Enabled");
 
                    if (clientEnabled)
                        services.AddHostedService<ClientWorker>();
+
+                   if (persistorEnabled)
+                       services.AddHostedService<PersistorWorker>();
 
                    if (demoRetryEnabled)
                        services.AddHostedService<DemoRetryWorker>();

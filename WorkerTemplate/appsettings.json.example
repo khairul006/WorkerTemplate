@@ -13,7 +13,12 @@
       "Queues": {
         "Client": {
           "Enabled": false,
-          "QueueName": "TXN.ALPR",
+          "QueueName": "TXN.REQUEST",
+          "Prefetch": 10
+        },
+        "Persistor": {
+          "Enabled": false,
+          "QueueName": "TXN.RESPONSE",
           "Prefetch": 10
         },
         "DemoRetry": {
@@ -25,6 +30,13 @@
           "Enabled": true,
           "QueueName": "PARAM.LOOKUP",
           "Prefetch": 10
+        }
+      },
+      "Exchanges": {
+        "Persistor": {
+          "ExchangeName": "TXN",
+          "ExchangeType": "direct",
+          "RoutingKey": "TXN.RESPONSE"
         }
       }
     }
@@ -60,15 +72,9 @@
     "Password": "",
     "Index": ""
   },
-  "Security": {
-    "Mbb": {
-      "Algorithm": "HS256",
-      "SigningKey": "",
-      "EncryptionKey": ""
-    }
-  },
   "Application": {
-    "RedisKeyLookup": "LPPLOOKUP"
+    "ApiUrl": "",
+    "IgnoreServerCert": false
   },
   "Logging": {
     "LogLevel": {

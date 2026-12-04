@@ -14,3 +14,9 @@ public enum MessageAction
     Retry,     // retry with policy
     Dead       // permanent failure, drop message
 }
+
+// Retry n waits DelaysMs[n]; past the last delay the message is dead
+public class RetryPolicy
+{
+    public int[] DelaysMs { get; set; } = [];
+}

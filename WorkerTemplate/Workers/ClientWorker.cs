@@ -11,21 +11,18 @@ public class ClientWorker : BackgroundService
 {
     private readonly ILogger<ClientWorker> _logger;
     private readonly IRabbitMQService _rabbitMQService;
-    private readonly IRedisService _redisService;
     private readonly RabbitMQSettings _queueSettings;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public ClientWorker(
         ILogger<ClientWorker> logger,
         IRabbitMQService rabbitMQService,
-        IRedisService redisService,
         IOptions<RabbitMQSettings> options,
         IServiceScopeFactory scopeFactory
     )
     {
         _logger = logger;
         _rabbitMQService = rabbitMQService;
-        _redisService = redisService;
         _queueSettings = options.Value;
         _scopeFactory = scopeFactory;
     }
@@ -36,10 +33,6 @@ public class ClientWorker : BackgroundService
 
         // Connect to RabbitMQ consumer (TERAS)
         await _rabbitMQService.GetConnectionAsync(_queueSettings.Default);
-        // Connect Redis
-        await _redisService.ConnectAsync(cancellationToken);
-        // Load plaza mappings into memory before processing any messages
-        //await _plazaService.InitializeAsync(cancellationToken);
 
         await base.StartAsync(cancellationToken);
     }
@@ -68,10 +61,10 @@ public class ClientWorker : BackgroundService
                 _queueSettings.Default.Queues["Client"],
                 async (message, retryCount) =>
                 {
-                    TxnLPPMsg? payload;
+                    TxnMsg? payload;
                     try
                     {
-                        payload = JsonSerializer.Deserialize<TxnLPPMsg>(message);
+                        payload = JsonSerializer.Deserialize<TxnMsg>(message);
                     }
                     catch (JsonException ex)
                     {
@@ -97,7 +90,7 @@ public class ClientWorker : BackgroundService
 
                     try
                     {
-                        var result = await txnService.ProcessLPPMessageAsync(payload, retryCount);
+                        var result = await txnService.ProcessMessageAsync(payload, retryCount, stoppingToken);
                         return result;
                     }
                     catch (Exception ex)

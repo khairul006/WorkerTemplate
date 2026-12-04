@@ -4,5 +4,8 @@ namespace WorkerTemplate.Interfaces;
 
 public interface ITxnService
 {
-    Task<RabbitmqHandlerResult> ProcessLPPMessageAsync(TxnLPPMsg payload, int retryCount);
+    Task<RabbitmqHandlerResult> ProcessMessageAsync(
+        TxnMsg payload,
+        int retryCount,
+        CancellationToken cancellationToken = default);
 }

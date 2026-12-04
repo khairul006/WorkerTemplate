@@ -5,7 +5,7 @@ namespace WorkerTemplate.Interfaces;
 public interface IPersistorService
 {
     Task<RabbitmqHandlerResult> SaveToDbAsync(
-        DemoModel payload,
+        TxnResponsePst payload,
         int retryCount,
         CancellationToken cancellationToken = default);
 }
