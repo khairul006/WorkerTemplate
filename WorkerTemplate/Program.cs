@@ -114,6 +114,7 @@ public class Program
 
                    var clientEnabled = queues.GetValue<bool>("Client:Enabled");
                    var persistorEnabled = queues.GetValue<bool>("Persistor:Enabled");
+                   var demoSyncEnabled = hostContext.Configuration.GetSection("Application:DemoSync").GetValue<bool>("SyncEnabled");
 
                    if (clientEnabled)
                        services.AddHostedService<ClientWorker>();
@@ -122,7 +123,8 @@ public class Program
                        services.AddHostedService<PersistorWorker>();
 
                    // Timer worker, no queue
-                   services.AddHostedService<DemoWorker>();
+                   if (demoSyncEnabled)
+                       services.AddHostedService<DemoSyncWorker>();
                });
 
             if (!System.Diagnostics.Debugger.IsAttached && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))

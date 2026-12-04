@@ -8,7 +8,8 @@ The first versioned release of the worker template, brought in line with the str
 
 - **Solution layout**: The worker lives in its own `WorkerTemplate/` folder under `WorkerTemplate.sln`, so a test project (`WorkerTemplate.Tests/`) can sit next to it. `dotnet new WorkerTemplate` now creates the whole solution.
 - **Azure Key Vault**: Secrets load from Key Vault when `KeyVault:Uri` is set. A secret named `PostgreSQL--Password` overrides `PostgreSQL:Password`.
-- **Worker switches**: `ClientWorker` and `PersistorWorker` run only when `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `Persistor`) is `true`. `DemoWorker` (a timer worker with no queue) always runs.
+- **Worker switches**: `ClientWorker` and `PersistorWorker` run only when `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `Persistor`) is `true`. `DemoSyncWorker` runs only when `Application:DemoSync:SyncEnabled` is `true`.
+- **Timer worker**: `DemoWorker` is renamed `DemoSyncWorker` and follows the timer pattern of Teras.Lp.Mbb.Client's `FarePromoSyncWorker`. It runs once at startup, then every `Application:DemoSync:SyncInterval`. A failed run is logged and the next tick tries again.
 - **Persistor worker**: Consumes `TXN.RESPONSE` (the results `TxnService` publishes) and saves each one to the `txn` table with an upsert on `transaction_id`, so a re-delivered message updates the row instead of duplicating it. Database errors retry after 30 seconds, 5 minutes and 30 minutes, then the message is dropped. Create the table with `WorkerTemplate/Seed/txn.sql`.
 - **Windows publish profile**: `WinX64.pubxml` builds one self-contained `.exe`. Run `dotnet publish WorkerTemplate/WorkerTemplate.csproj -p:PublishProfile=WinX64`.
 - **Docker**: `Dockerfile`, `.dockerignore` and `docker-compose.yaml`. `appsettings.json` is never baked into the image; it is mounted at runtime.
@@ -39,3 +40,4 @@ The first versioned release of the worker template, brought in line with the str
 - Remove `RabbitMQ.Default.Queues.DemoRetry`.
 - Add `RabbitMQ.Default.Exchanges.Persistor` (`ExchangeName`, `ExchangeType`, `RoutingKey`), where `TxnService` publishes results.
 - Replace `Application.RedisKeyLookup` with `Application.ApiUrl` and `Application.IgnoreServerCert`.
+- Add `Application.DemoSync.SyncEnabled: true` and `Application.DemoSync.SyncInterval: "00:01:00"`.

@@ -69,7 +69,11 @@
   },
   "Application": {
     "ApiUrl": "",
-    "IgnoreServerCert": false
+    "IgnoreServerCert": false,
+    "DemoSync": {
+      "SyncEnabled": true,
+      "SyncInterval": "00:01:00"
+    }
   },
   "Logging": {
     "LogLevel": {

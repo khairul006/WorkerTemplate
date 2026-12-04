@@ -21,6 +21,7 @@ This project provides a simple starting point for building background workers th
 - ✅ Optional Azure Key Vault secrets: set `KeyVault:Uri` (and `KeyVault:ClientId` for a user-assigned identity); secret `PostgreSQL--Password` overrides `PostgreSQL:Password`
 - ✅ Queue workers switched on/off with `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `Persistor`)
 - ✅ Example flow: `ClientWorker` posts each message to an API and publishes the result; `PersistorWorker` saves it to the `txn` table (`WorkerTemplate/Seed/txn.sql`)
+- ✅ Timer worker `DemoSyncWorker`: runs a job at startup, then every `Application:DemoSync:SyncInterval` (on/off with `Application:DemoSync:SyncEnabled`)
 - ✅ Non-zero exit code when startup or a worker fails, so Docker, Azure and Windows service recovery see it
 - ✅ Clean structure suitable for extension into production services
 

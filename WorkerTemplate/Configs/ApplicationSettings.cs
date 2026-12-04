@@ -6,4 +6,11 @@ public class ApplicationSettings
     // Base URL of the external API that TxnService calls
     public string ApiUrl { get; set; } = "";
     public bool? IgnoreServerCert { get; set; } = true;
+    public DemoSyncOptions DemoSync { get; init; } = new();
+
+    public sealed class DemoSyncOptions
+    {
+        public bool SyncEnabled { get; init; } = true;
+        public TimeSpan SyncInterval { get; init; } = TimeSpan.FromMinutes(1);
+    }
 }
