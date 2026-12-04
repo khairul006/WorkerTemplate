@@ -6,7 +6,7 @@ The first versioned release of the worker template, brought in line with the str
 
 ### ✨ Features
 
-- **Solution layout**: The worker lives in its own `WorkerTemplate/` folder under `WorkerTemplate.sln`, so a test project (`WorkerTemplate.Tests/`) can sit next to it. `dotnet new WorkerTemplate` now creates the whole solution.
+- **Solution layout**: The worker lives in its own `WorkerTemplate/` folder under `WorkerTemplate.sln`, so a test project (`WorkerTemplate.Tests/`) can sit next to it. `dotnet new WorkerTemplate` now creates the whole solution, and the template is marked as a solution template (`tags.type: solution`) so Visual Studio does not add its own `.sln` next to it.
 - **Azure Key Vault**: Secrets load from Key Vault when `KeyVault:Uri` is set. A secret named `PostgreSQL--Password` overrides `PostgreSQL:Password`.
 - **Worker switches**: `ClientWorker` and `PersistorWorker` run only when `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `Persistor`) is `true`. `DemoSyncWorker` runs only when `Application:DemoSync:SyncEnabled` is `true`.
 - **Timer worker**: `DemoWorker` is renamed `DemoSyncWorker` and follows the timer pattern of Teras.Lp.Mbb.Client's `FarePromoSyncWorker`. It runs once at startup, then every `Application:DemoSync:SyncInterval`. A failed run is logged and the next tick tries again.
@@ -28,6 +28,8 @@ The first versioned release of the worker template, brought in line with the str
 - **Cleanup**: Unused `using` lines and the unused `PostgresResult` model are removed.
 
 ### 🐛 Fixes
+
+- **Generated solutions**: A solution created with `dotnet new WorkerTemplate` no longer contains a copy of `.template.config/`, and never contains the local `appsettings.json`, `bin/`, `obj/`, `Logs/` or `publish/`.
 
 - **Retry queues**: A retry queue that fails to be created now stops startup. Before, the worker kept consuming and RabbitMQ silently dropped every message retried into the missing queue.
 - **Elasticsearch errors**: The HTTP status is checked before the body is parsed, so a proxy error page no longer hides the status code. Wrapped exceptions keep the original as `InnerException`, and `UpdateDocumentAsync` now passes the cancellation token.

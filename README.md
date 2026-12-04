@@ -276,13 +276,23 @@ After cloning or pulling this repository, register the template with your local 
    TERAS Worker Template  WorkerTemplate   [C#]      Worker/Template
    ```
 
-4. Create a new Worker Service
+4. Create a new Worker Service (recommended: from the terminal)
 
    ```powershell
-   dotnet new WorkerTemplate -n MyWorker
+   dotnet new WorkerTemplate -n MyWorker -o C:\Development\DotNet\MyWorker
    ```
 
-The template is now registered and ready to use. The new solution gets `MyWorker.sln`, a `MyWorker/` project and the same files as this repository, with `WorkerTemplate` renamed to `MyWorker`.
+   Without `-o`, it creates a `MyWorker/` folder in the current directory.
+
+The template is now registered and ready to use. The new solution gets `MyWorker.sln`, a `MyWorker/` project and the same files as this repository, with `WorkerTemplate` renamed to `MyWorker`:
+
+```text
+MyWorker/
+├── MyWorker.sln
+└── MyWorker/MyWorker.csproj
+```
+
+> **Visual Studio:** in **Create a new project**, tick **Place solution and project in the same directory**. When it is unticked, Visual Studio adds its own solution folder and puts this template (which already contains a solution) inside a project folder, giving three folder levels: `MySolution\MyWorker\MyWorker\MyWorker.csproj`. This is Visual Studio behaviour ([dotnet/templating #5022](https://github.com/dotnet/templating/issues/5022)); the template is marked as a solution template so Visual Studio at least drops its own extra `.sln`.
 
 ---
 

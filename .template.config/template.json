@@ -12,7 +12,7 @@
     "preferNameDirectory": true,
     "tags": {
         "language": "C#",
-        "type": "project"
+        "type": "solution"
     },
     "sources": [
         {
@@ -23,6 +23,7 @@
                 "**/obj/**",
                 ".vs/**",
                 ".git/**",
+                ".template.config/**",
                 "**/*.user",
                 "**/*.suo",
                 "**/Logs/**",
