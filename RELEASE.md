@@ -8,7 +8,7 @@ The first versioned release of the worker template, brought in line with the str
 
 - **Solution layout**: The worker lives in its own `WorkerTemplate/` folder under `WorkerTemplate.sln`, so a test project (`WorkerTemplate.Tests/`) can sit next to it. `dotnet new WorkerTemplate` now creates the whole solution.
 - **Azure Key Vault**: Secrets load from Key Vault when `KeyVault:Uri` is set. A secret named `PostgreSQL--Password` overrides `PostgreSQL:Password`.
-- **Worker switches**: `ClientWorker`, `PersistorWorker` and `DemoRetryWorker` run only when `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `Persistor`, `DemoRetry`) is `true`.
+- **Worker switches**: `ClientWorker` and `PersistorWorker` run only when `RabbitMQ:Default:Queues:<Key>:Enabled` (`Client`, `Persistor`) is `true`. `DemoWorker` (a timer worker with no queue) always runs.
 - **Persistor worker**: Consumes `TXN.RESPONSE` (the results `TxnService` publishes) and saves each one to the `txn` table with an upsert on `transaction_id`, so a re-delivered message updates the row instead of duplicating it. Database errors retry after 30 seconds, 5 minutes and 30 minutes, then the message is dropped. Create the table with `WorkerTemplate/Seed/txn.sql`.
 - **Windows publish profile**: `WinX64.pubxml` builds one self-contained `.exe`. Run `dotnet publish WorkerTemplate/WorkerTemplate.csproj -p:PublishProfile=WinX64`.
 - **Docker**: `Dockerfile`, `.dockerignore` and `docker-compose.yaml`. `appsettings.json` is never baked into the image; it is mounted at runtime.
@@ -23,6 +23,7 @@ The first versioned release of the worker template, brought in line with the str
 - **Version**: The app version is `<Version>` in `WorkerTemplate.csproj` and is logged at startup.
 - **TxnService example**: `TxnService` is now a plain example with no business rules. It posts the consumed `TxnMsg` to `{Application:ApiUrl}/transactions`, publishes the message and response to the `Persistor` exchange, and retries by response code (`BUSY`, `TIMEOUT`). The MBB payload, signing/encryption, fare lookup and Redis/Postgres account lookup are removed, along with their models (`TxnLPPMsg`, `TxnLPPMBBPayload`, `TxnLPPMBBRequest`, `TxnLPPMBBResponse`, `TxnMBBResponsePst`, `PostFareModels`), `TransactionUtil` and `SecuritySettings`. `ClientWorker` no longer connects to Redis.
 - **PersistorService example**: `PersistorService` saves `TxnResponsePst` into the small `txn` table instead of the MBB-shaped `table_demo` insert, whose update clause pointed at another table (`alpr_txn`) and failed. The `DemoModel` it used is removed.
+- **DemoRetry removed**: `DemoRetryWorker`, `DemoRetryService` and `IDemoRetryService` are removed. `ClientWorker` and `PersistorWorker` now show the queue consumer and retry pattern, with capped retries; the demo retried every 60 seconds forever.
 - **Cleanup**: Unused `using` lines and the unused `PostgresResult` model are removed.
 
 ### 🐛 Fixes
@@ -34,6 +35,7 @@ The first versioned release of the worker template, brought in line with the str
 ### ⚙️ Config (`appsettings.json`)
 
 - Add `KeyVault.Uri` and `KeyVault.ClientId` (leave empty outside Azure).
-- Add `RabbitMQ.Default.Queues.Client`, `RabbitMQ.Default.Queues.Persistor` and `RabbitMQ.Default.Queues.DemoRetry`, each with `Enabled`, `QueueName` and `Prefetch`.
+- Add `RabbitMQ.Default.Queues.Client` and `RabbitMQ.Default.Queues.Persistor`, each with `Enabled`, `QueueName` and `Prefetch`.
+- Remove `RabbitMQ.Default.Queues.DemoRetry`.
 - Add `RabbitMQ.Default.Exchanges.Persistor` (`ExchangeName`, `ExchangeType`, `RoutingKey`), where `TxnService` publishes results.
 - Replace `Application.RedisKeyLookup` with `Application.ApiUrl` and `Application.IgnoreServerCert`.

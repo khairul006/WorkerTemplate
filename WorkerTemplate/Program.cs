@@ -86,7 +86,6 @@ public class Program
                    services.AddSingleton<IRedisService, RedisService>();
 
                    // Turn into a Transient service so it's isolated per message
-                   services.AddTransient<IDemoRetryService, DemoRetryService>();
                    services.AddTransient<IPersistorService, PersistorService>();
 
                    // Register HttpClient directly mapping the Interface to the Service implementation
@@ -115,16 +114,12 @@ public class Program
 
                    var clientEnabled = queues.GetValue<bool>("Client:Enabled");
                    var persistorEnabled = queues.GetValue<bool>("Persistor:Enabled");
-                   var demoRetryEnabled = queues.GetValue<bool>("DemoRetry:Enabled");
 
                    if (clientEnabled)
                        services.AddHostedService<ClientWorker>();
 
                    if (persistorEnabled)
                        services.AddHostedService<PersistorWorker>();
-
-                   if (demoRetryEnabled)
-                       services.AddHostedService<DemoRetryWorker>();
 
                    // Timer worker, no queue
                    services.AddHostedService<DemoWorker>();
